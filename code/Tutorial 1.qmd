@@ -1,0 +1,270 @@
+---
+title: "Tutorial 1 - Firm Theory"
+author: "Yuval Ofek-Shanny"
+format: html
+editor: visual
+---
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+library(tidyverse)
+library(data.table)
+library(patchwork)
+
+```
+## Review definitions
+TP – Total Product
+
+MP – Marginal Product
+
+AP – Average Product
+
+L – Labor (All short-term changing variables)
+
+K – Capital (All long-term changing variables)
+
+```{r}
+p_L <- 7
+p_x <- 2
+p_K <- 1
+Values <- data.table(L = seq(0, 6, 0.1), K = 1)
+prod_fun <- function(L, K) {
+  4 * L^2 * K^(-1) - 2/3 * L^3 * K^(-2)
+}
+Values[, TP := prod_fun(L, K)]
+
+mp_fun <- function(L, K) {
+  8 * L * K^(-1) - 2 * L^2 * K^(-2)
+}
+
+Values[, MP_L := mp_fun(L, K)]
+Values[, AP_L := TP / L]
+
+# Values[, MP_badid := c(NA, diff(TP) / diff(L))]
+
+print(Values[L==2])
+
+# Plot TP in one graph and MP and AP in another graph below
+p1 <- ggplot(Values, aes(x = L)) +
+  geom_line(aes(y = TP), color = "blue") +
+  labs(
+    title = "Total Product",
+    y = "TP",
+    x = "Labor (L)"
+  ) +
+  theme_minimal()
+
+p2 <- ggplot(Values, aes(x = L)) +
+  geom_line(aes(y = MP_L, color = "MP")) +
+  geom_line(aes(y = AP_L, color = "AP")) +
+  labs(
+    title = "Marginal Product and Average Product",
+    y = "Product",
+    x = "Labor (L)",
+    color = NULL
+  ) +  coord_cartesian(ylim = c(-1, NA)) +
+  scale_color_manual(values = c("MP" = "red", "AP" = "green")) +
+  theme_minimal()
+
+p1 / p2
+
+```
+
+## Profit Maximization:
+
+```{r}
+Values[, VMP_L := p_x * MP_L]
+Values[, VAP_L := p_x * AP_L]
+# plot VMP and VAP with px
+
+p1 <- ggplot(Values, aes(x = L)) +
+  geom_line(aes(y = VMP_L, color = "VMP_L")) +
+  geom_line(aes(y = VAP_L, color = "VAP_L")) +
+  geom_line(aes(y = p_L, color = "P_L")) +
+  labs(
+    title = "Value of Marginal Product and Average Product",
+    y = "Value (Shekels)",
+    x = "Labor (L)",
+    color = NULL
+  ) +
+  coord_cartesian(ylim = c(-1, NA)) +
+  scale_color_manual(values = c("VMP_L" = "red", "VAP_L" = "green", "P_L" = "black")) +
+  theme_minimal()
+
+Values[, TR := p_x * TP]
+Values[, TC := p_L * L + p_K * K]
+Values[, Profit := TR - TC]
+
+p2 <- ggplot(Values, aes(x = L)) +
+  geom_line(aes(y = Profit), color = "blue") +
+  labs(
+    title = "Profit",
+    y = "Profit (Shekels)",
+    x = "Labor (L)"
+  ) +
+  coord_cartesian(ylim = c(-3, NA)) +
+  theme_minimal()
+
+p1 / p2
+
+
+```
+
+## Creating the Cost function
+Create the variable cost function as in class - plot TP, then change the x-axis to L*P_L and then reverse the axis to get the cost function.
+```{r}
+p1 <- ggplot(Values, aes(x = L)) +
+  geom_line(aes(y = TP), color = "blue") +
+  labs(
+    title = "Total Product",
+    y = "TP",
+    x = "Labor (L)"
+  ) +
+  theme_minimal()
+
+p2 <- ggplot(Values, aes(x = L * p_L)) +
+  geom_line(aes(y = TP), color = "blue") +
+  labs(
+    title = "Total Product with Labor Cost on X-axis",
+    y = "TP",
+    x = "Labor Cost (L * P_L)"
+  ) +
+  theme_minimal()
+
+p1 | p2
+
+# Keep only the rational production levels (where VMP_L >= 0)
+
+p3 <- ggplot(Values[L<=4], aes(x = L * p_L)) +
+  geom_line(aes(y = TP), color = "blue") +
+  labs(
+    title = "Total Product with Labor Cost on X-axis",
+    y = "TP",
+    x = "Labor Cost (L * P_L)"
+  ) +
+  theme_minimal()
+# reverse the axis to get the cost function
+p4 <- ggplot(Values[L<=4], aes(x = TP)) +
+  geom_line(aes(y = L * p_L), color = "blue") +
+  labs(
+    title = "Variable Cost Function",
+    y = "Labor Cost (L * P_L) = Variable Cost",
+    x = "Total Product (TP)=x=f(L, K)"
+  ) +
+  theme_minimal()
+
+p3 | p4
+
+Values[, VC := p_L * L]
+Values[, FC := p_K * K]
+Values[, TC := VC + FC]
+
+p5 <- ggplot(Values[L<=4], aes(x = TP)) +
+  geom_line(aes(y = TC), color = "blue") +
+  geom_line(aes(y = VC), color = "red") +
+  geom_line(aes(y = FC), color = "green") +
+  labs(
+    title = "Total Cost Function",
+    y = "Total Cost (TC)",
+    x = "Total Product (TP)=x=f(L, K)"
+  ) +
+  theme_minimal()
+p5
+
+```
+We have calculated the cost for each value of X, so this is the cost function.
+Doing this algebrically (extracting L as a function of x and then writing it into the cost function) would be a bit complicated, since the production function is a bit complicated.
+Therefore, we do it algebrically for a simpler function.
+
+
+## Cost function for a simpler production function (qq 1 in the problem set)
+
+```{r, echo=FALSE}
+
+prod_fun2 <- function(L) {
+  L^(0.4)
+}
+
+Values2 <- data.table(L = seq(0, 6, 0.1))
+Values2[, TP := prod_fun2(L)]
+Values2[, MP_L := 0.4 * L^(-0.6)]
+Values2[, AP_L := TP / L]
+Values2[, VMP_L := p_x * MP_L]
+Values2[, VAP_L := p_x * AP_L]
+Values2[, VC := p_L * L]
+Values2[, FC := 0]
+Values2[, TC := VC + FC]
+p1 <- ggplot(Values2, aes(x = L)) +
+  geom_line(aes(y = TP), color = "blue") +
+  labs(
+    title = "Total Product",
+    y = "TP",
+    x = "Labor (L)"
+  ) +
+  theme_minimal()
+
+p2 <- ggplot(Values2, aes(x = L)) +
+  geom_line(aes(y = MP_L, color = "MP")) +
+  geom_line(aes(y = AP_L, color = "AP")) +
+  labs(
+    title = "Marginal Product and Average Product",
+    y = "Product",
+    x = "Labor (L)",
+    color = NULL
+  ) +  coord_cartesian(ylim = c(-1, NA)) +
+  scale_color_manual(values = c("MP" = "red", "AP" = "green")) +
+  theme_minimal()
+
+p1 / p2
+
+
+```
+
+The production function is defined as:
+$$x = L^{0.4}$$
+
+The total cost function, expressed as a function of labor ($L$) and the wage rate ($P_L$), is:
+$$TC = P_L \cdot L$$
+
+By inverting the production function, we derive the labor demand function:
+$$L = x^{1/0.4} = x^{2.5}$$
+
+Substituting $L$ back into the cost equation gives the total cost as a function of output ($x$):
+$$TC = P_L \cdot x^{1/0.4} = P_L \cdot x^{2.5}$$
+
+#### Deriving Average and Marginal Costs
+
+The **Average Cost (AC)** is calculated as:
+$$AC = \frac{TC}{x} = \frac{P_L \cdot x^{2.5}}{x} = P_L \cdot x^{2.5 - 1} = P_L \cdot x^{1.5}$$
+
+The **Marginal Cost (MC)** is the derivative of the total cost function with respect to output ($x$):
+$$MC = \frac{dTC}{dx} = 2.5 \cdot P_L \cdot x^{1.5}$$
+
+let's calculate, and plot - TC on one graph, and MC and AC on the other graph.
+
+```{r, echo=FALSE}
+Values2[, AC := TC / TP]
+Values2[, MC := p_L * 2.5 * TP^(1.5)]
+p1 <- ggplot(Values2, aes(x = TP)) +
+  geom_line(aes(y = TC), color = "blue") +
+  labs(
+    title = "Total Cost Function",
+    y = "Total Cost (TC, Shekels)",
+    x = "Total Product (TP)=x=f(L)"
+  ) +
+  theme_minimal()
+
+p2 <- ggplot(Values2[L!=0], aes(x = TP)) +
+  geom_line(aes(y = MC, color = "MC")) +
+  geom_line(aes(y = AC, color = "AC")) +
+  labs(
+    title = "Marginal Cost and Average Cost",
+    y = "Cost (Shekels per unit)",
+    x = "Output (Total Product, TP)",
+    color = NULL
+  ) +  coord_cartesian(ylim = c(-1, NA)) +
+  scale_color_manual(values = c("MC" = "red", "AC" = "green")) +
+  theme_minimal()
+  
+
+p1 / p2
+
+```
